@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyglot - practica frases en otros idiomas</title>
+<meta name="description" content="Polyglot: practica frases cortas en varios idiomas. Funciona sin conexion.">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b1220'/%3E%3Ctext x='256' y='344' font-family='system-ui,sans-serif' font-size='270' font-weight='700' text-anchor='middle' fill='%2334d399'%3EP%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b1220;--ink:#e8eefc;--muted:#93a3c0;--accent:#34d399;--line:rgba(255,255,255,.09)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#1b2a4a 0%,var(--bg) 60%);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;max-width:960px;width:100%;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:18px}
+.dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,var(--accent),#22a3a0);display:grid;place-items:center;color:#06231a;font-weight:800}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+.lang{border:1px solid var(--line);background:transparent;color:var(--muted);padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+.lang[aria-pressed="true"]{background:var(--accent);border-color:transparent;color:#06231a;font-weight:600}
+main{flex:1;max-width:960px;width:100%;margin:0 auto;padding:8px 24px 56px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.03em;margin:24px 0 8px}
+p.lead{color:var(--muted);margin:0 0 28px;font-size:16px;max-width:52ch}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:22px;padding:28px}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:0 0 14px}
+.phrase{font-size:clamp(22px,4vw,32px);font-weight:650;letter-spacing:-.02em;margin:0 0 18px}
+.answer{border-top:1px dashed var(--line);padding-top:18px;margin-top:4px;min-height:56px}
+.answer .t{font-size:clamp(20px,3.4vw,26px);color:var(--accent);margin:0}
+.answer .hidden{color:var(--muted);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+button.btn{font:inherit;border:0;cursor:pointer;padding:12px 20px;border-radius:12px;font-weight:600;font-size:15px}
+.primary{background:var(--accent);color:#06231a}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px;margin-top:22px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:18px 24px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot">P</span>Polyglot</div>
+  <nav id="langs" aria-label="Idioma"></nav>
+</header>
+<main>
+  <h1>Aprende frases que si vas a usar.</h1>
+  <p class="lead">Elige un idioma, lee la frase en espanol y descubre su traduccion. Una vez instalada, funciona sin conexion.</p>
+  <section class="card">
+    <p class="kicker" id="langLabel">English</p>
+    <p class="phrase" id="phrase">Buenos dias</p>
+    <div class="answer" id="answer" aria-live="polite"><span class="hidden">Pulsa Mostrar traduccion.</span></div>
+    <div class="actions">
+      <button class="btn primary" id="reveal" type="button">Mostrar traduccion</button>
+      <button class="btn ghost" id="next" type="button">Siguiente frase</button>
+    </div>
+    <div class="meta"><span id="progress">Frase 1 de 6</span><span id="install"></span></div>
+  </section>
+</main>
+<footer>Polyglot - PWA instalable - funciona sin conexion</footer>
+<script>
+(function(){
+  var PHRASES = [
+    { es: "Buenos dias", en: "Good morning", fr: "Bonjour", it: "Buongiorno" },
+    { es: "Donde esta la estacion?", en: "Where is the station?", fr: "Ou est la gare ?", it: "Dov'e la stazione?" },
+    { es: "Gracias por tu ayuda", en: "Thanks for your help", fr: "Merci pour ton aide", it: "Grazie per il tuo aiuto" },
+    { es: "Me gustaria un cafe", en: "I would like a coffee", fr: "Je voudrais un cafe", it: "Vorrei un caffe" },
+    { es: "No entiendo", en: "I do not understand", fr: "Je ne comprends pas", it: "Non capisco" },
+    { es: "Hasta luego", en: "See you later", fr: "A plus tard", it: "A dopo" }
+  ];
+  var LANGS = [{ id: "en", label: "English" }, { id: "fr", label: "Francais" }, { id: "it", label: "Italiano" }];
+  var lang = "en", index = 0, revealed = false;
+  var langsEl = document.getElementById("langs");
+
+  LANGS.forEach(function(l){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "lang";
+    b.textContent = l.label;
+    b.dataset.id = l.id;
+    b.addEventListener("click", function(){ lang = l.id; index = 0; revealed = false; render(); });
+    langsEl.appendChild(b);
+  });
+
+  function labelFor(id){
+    for (var i = 0; i < LANGS.length; i++) { if (LANGS[i].id === id) return LANGS[i].label; }
+    return id;
+  }
+
+  function render(){
+    var p = PHRASES[index];
+    document.getElementById("phrase").textContent = p.es;
+    document.getElementById("langLabel").textContent = labelFor(lang);
+    var ans = document.getElementById("answer");
+    if (revealed) {
+      ans.innerHTML = "<p class='t'>" + p[lang] + "</p>";
+    } else {
+      ans.innerHTML = "<span class='hidden'>Pulsa Mostrar traduccion.</span>";
+    }
+    document.getElementById("progress").textContent = "Frase " + (index + 1) + " de " + PHRASES.length;
+    for (var i = 0; i < langsEl.children.length; i++) {
+      langsEl.children[i].setAttribute("aria-pressed", langsEl.children[i].dataset.id === lang ? "true" : "false");
+    }
+  }
+
+  document.getElementById("reveal").addEventListener("click", function(){ revealed = true; render(); });
+  document.getElementById("next").addEventListener("click", function(){
+    index = (index + 1) % PHRASES.length;
+    revealed = false;
+    render();
+  });
+
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferred = e;
+    var el = document.getElementById("install");
+    el.textContent = "Instalar app";
+    el.style.cursor = "pointer";
+    el.style.color = "#34d399";
+    el.addEventListener("click", function(){
+      if (deferred) { deferred.prompt(); deferred = null; el.textContent = ""; }
+    });
+  });
+
+  render();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("./sw.js").catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
