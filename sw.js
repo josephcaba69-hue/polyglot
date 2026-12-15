@@ -1,4 +1,4 @@
-const CACHE = "polyglot-v1";
+const CACHE = "polyglot-v2";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", function (event) {
